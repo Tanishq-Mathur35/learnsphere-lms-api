@@ -1,6 +1,13 @@
+import cookieParser from 'cookie-parser'
+import cors from "cors"
 import dotenv from "dotenv"
 import express from "express"
+import mongoSanitize from "express-mongo-sanitize"
+import rateLimit from 'express-rate-limit'
+import helmet from 'helmet'
+import hpp from 'hpp'
 import morgan from 'morgan'
+
 
 dotenv.config()
 
@@ -8,6 +15,21 @@ dotenv.config()
 const app = express()
 
 const PORT = process.env.PORT
+
+
+// Global Rate Limiting
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: "Too many requests from this IP, please try again later."
+})
+
+
+// Security Middleware
+app.use(helmet())
+app.use(mongoSanitize())
+app.use(hpp())
+app.use('/api', limiter)
 
 
 // Logging Middleware
@@ -19,6 +41,24 @@ if (process.env.NODE_ENV === "development") {
 // Body Parser Middlewares
 app.use(express.json({ limit: '10kb' }))
 app.use(express.urlencoded({ extended: true, limit: '10kb' }))
+app.use(cookieParser())
+
+
+// CORS Configuration
+app.use(cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"],
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Requested-With",
+        "device-remember-token",
+        "Access-Control-Allow-Origin",
+        "Origin",
+        "Accept"
+    ]
+}))
 
 
 // Global Error Handler
