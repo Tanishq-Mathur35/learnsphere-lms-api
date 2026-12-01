@@ -1,5 +1,6 @@
 import cookieParser from 'cookie-parser'
 import cors from "cors"
+import dns from "dns"
 import dotenv from "dotenv"
 import express from "express"
 import mongoSanitize from "express-mongo-sanitize"
@@ -7,9 +8,13 @@ import rateLimit from 'express-rate-limit'
 import helmet from 'helmet'
 import hpp from 'hpp'
 import morgan from 'morgan'
+import connectDB from "./database/db.js"
 
 
 dotenv.config()
+
+dns.setServers(["8.8.8.8", "8.8.4.4"])
+await connectDB()
 
 
 const app = express()
