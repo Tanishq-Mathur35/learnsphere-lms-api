@@ -11,6 +11,7 @@ import hpp from "hpp"
 import morgan from "morgan"
 import connectDB from "./database/db.js"
 import healthRoute from "./routes/health.routes.js"
+import userRoutes from "./routes/user.routes.js"
 
 dotenv.config()
 
@@ -99,6 +100,7 @@ app.use(
 
 // API Routes
 app.use("/api/v1/healthcheck", healthRoute)
+app.use("/api/v1/user", userRoutes)
 
 
 // 404 Handler
