@@ -1,3 +1,4 @@
+
 export class ApiError extends Error {
     constructor(message, statusCode) {
         super(message)
@@ -9,14 +10,12 @@ export class ApiError extends Error {
     }
 }
 
-
-export const catchAsync = async (fn) => {
-    return (res, res, next) => {
-        fn(req, res, next).catch(next)
+export const catchAsync = (fn) => {
+    return (req, res, next) => {
+        Promise.resolve(fn(req, res, next)).catch(next)
     }
 }
 
-
-
 // Handle JWT error
-export const handleJWTError = () => new ApiError('Invalid token. Please log in again!', 401)
+export const handleJWTError = () =>
+    new ApiError('Invalid token. Please log in again!', 401)

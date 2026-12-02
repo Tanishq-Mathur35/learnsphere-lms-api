@@ -1,4 +1,4 @@
-import { body, query, validationResult } from 'express-validator'
+import { body, param, query, validationResult } from 'express-validator'
 import { ApiError } from './error.middleware.js'
 
 
