@@ -1,14 +1,15 @@
 import express from 'express'
 import { authenticateUser, createUserAccount, getCurrentUserProfile, signOutUser, updateUserProfile } from '../controllers/user.controller.js'
 import { isAuthenticated } from '../middlewares/auth.middleware.js'
+import { validateSignin, validateSignUp } from '../middlewares/validation.middleware.js'
 import upload from '../utils/multer.js'
 
 const router = express.Router()
 
 
 // Auth Routes
-router.post("/signup", createUserAccount)
-router.post("/signin", authenticateUser)
+router.post("/signup", validateSignUp, createUserAccount)
+router.post("/signin", validateSignin, authenticateUser)
 router.post("/signout", signOutUser)
 
 
