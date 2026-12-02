@@ -1,4 +1,3 @@
-
 import cookieParser from "cookie-parser"
 import cors from "cors"
 import dns from "dns"
@@ -11,6 +10,7 @@ import hpp from "hpp"
 import morgan from "morgan"
 import connectDB from "./database/db.js"
 import healthRoute from "./routes/health.routes.js"
+import razorpayRoutes from "./routes/razorpay.routes.js"
 import userRoutes from "./routes/user.routes.js"
 
 dotenv.config()
@@ -101,6 +101,7 @@ app.use(
 // API Routes
 app.use("/api/v1/healthcheck", healthRoute)
 app.use("/api/v1/user", userRoutes)
+app.use("/api/v1/razorpay", razorpayRoutes)
 
 
 // 404 Handler
