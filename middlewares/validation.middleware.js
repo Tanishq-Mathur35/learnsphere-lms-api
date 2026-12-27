@@ -73,7 +73,8 @@ export const commonValidations = {
 
 export const validateSignUp = validate([
     commonValidations.email,
-    commonValidations.name
+    commonValidations.name,
+    commonValidations.password
 ])
 
 
@@ -82,4 +83,16 @@ export const validateSignin = validate([
     body('password')
         .notEmpty()
         .withMessage('Password is required')
+])
+
+
+export const validateChangePassword = validate([
+    body('currentPassword')
+        .notEmpty()
+        .withMessage('Current password is required'),
+    body('newPassword')
+        .isLength({ min: 8 })
+        .withMessage('New password must be at least 8 characters long')
+        .matches(/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*])/)
+        .withMessage('New password must contain at least one number, one uppercase letter, one lowercase letter, and one special character')
 ])

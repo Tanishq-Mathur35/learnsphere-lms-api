@@ -1,42 +1,48 @@
 import crypto from "crypto"
 import "dotenv/config"
-import Razorpay from 'razorpay'
-import { Course } from '../models/course.model.js'
-import { CoursePurchase } from '../models/coursePurchase.model.js'
+import Razorpay from "razorpay"
+import { Course } from "../models/course.model.js"
+import { CoursePurchase } from "../models/coursePurchase.model.js"
+import { User } from "../models/user.model.js"
 
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET
-})
-
+const getRazorpayInstance = () => {
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+        throw new Error("Razorpay credentials are not configured")
+    }
+    return new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET
+    })
+}
 
 export const createRazorpayOrder = async (req, res) => {
     try {
         const userId = req.id
-
         const { courseId } = req.body
 
         const course = await Course.findById(courseId)
-
         if (!course) {
             return res.status(404).json({ message: "Course not found!" })
         }
+
+        const razorpay = getRazorpayInstance()
 
         const newPurchase = new CoursePurchase({
             course: courseId,
             user: userId,
             amount: course.price,
+            currency: "INR",
             status: "pending",
             paymentMethod: "razorpay"
         })
 
         const options = {
-            amount: course.price * 100,
+            amount: Math.round(course.price * 100),
             currency: "INR",
             receipt: `course_${courseId}`,
             notes: {
-                courseId: courseId,
-                userId: userId
+                courseId: courseId.toString(),
+                userId: userId.toString()
             }
         }
 
@@ -45,34 +51,35 @@ export const createRazorpayOrder = async (req, res) => {
         newPurchase.paymentId = order.id
         await newPurchase.save()
 
-        res
-            .status(200)
-            .json({
-                success: true,
-                order,
-                course: {
-                    name: course.title,
-                    description: course.description,
-                    image: course.thumbnail
-                }
-            })
-    }
-
-    catch (error) {
+        res.status(200).json({
+            success: true,
+            order,
+            course: {
+                name: course.title,
+                description: course.description,
+                image: course.thumbnail
+            }
+        })
+    } catch (error) {
         console.error("Error creating Razorpay order:", error)
 
-        res
-            .status(500)
-            .json({ message: "Error creating payment order", error: error.message })
+        res.status(500).json({
+            message: "Error creating payment order",
+            error: error.message
+        })
     }
-
-
 }
-
 
 export const verifyPayment = async (req, res) => {
     try {
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+            req.body
+
+        if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res
+                .status(400)
+                .json({ message: "Missing payment verification fields" })
+        }
 
         const body = razorpay_order_id + "|" + razorpay_payment_id
 
@@ -84,7 +91,9 @@ export const verifyPayment = async (req, res) => {
         const isAuthentic = expectedSignature === razorpay_signature
 
         if (!isAuthentic) {
-            return res.status(400).json({ message: "Payment verification failed" })
+            return res
+                .status(400)
+                .json({ message: "Payment verification failed" })
         }
 
         const purchase = await CoursePurchase.findOne({
@@ -92,26 +101,41 @@ export const verifyPayment = async (req, res) => {
         })
 
         if (!purchase) {
-            return res.status(404).json({ message: "Purchase record not found" })
+            return res
+                .status(404)
+                .json({ message: "Purchase record not found" })
         }
 
         purchase.status = "completed"
+        purchase.metadata = new Map([
+            ["razorpay_payment_id", razorpay_payment_id]
+        ])
         await purchase.save()
 
-        res
-            .status(200)
-            .json({
-                success: true,
-                message: "Payment verified successfully",
-                courseId: purchase.course
-            })
-    }
+        await Promise.all([
+            Course.findByIdAndUpdate(purchase.course, {
+                $addToSet: { enrolledStudents: purchase.user }
+            }),
+            User.updateOne(
+                {
+                    _id: purchase.user,
+                    "enrolledCourses.course": { $ne: purchase.course }
+                },
+                { $push: { enrolledCourses: { course: purchase.course } } }
+            )
+        ])
 
-    catch (error) {
+        res.status(200).json({
+            success: true,
+            message: "Payment verified successfully",
+            courseId: purchase.course
+        })
+    } catch (error) {
         console.error("Error verifying payment:", error)
 
-        res
-            .status(500)
-            .json({ message: "Error verifying payment", error: error.message })
+        res.status(500).json({
+            message: "Error verifying payment",
+            error: error.message
+        })
     }
 }
